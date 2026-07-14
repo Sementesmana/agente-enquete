@@ -34,6 +34,8 @@
               <button class="btn sm" @click="disparar({{ e.id }})">disparar</button>
             {% elif e.status == 'ABERTA' %}
               <button class="btn ouro sm" @click="encerrar({{ e.id }})">encerrar</button>
+            {% elif e.status == 'ENCERRADA' %}
+              <button class="btn sm" @click="resetar({{ e.id }})">rodar de novo</button>
             {% endif %}
             <button class="btn danger sm" @click="excluir({{ e.id }})">excluir</button>
           </td>
@@ -161,6 +163,8 @@ function painel(senha){
     try{await this.api('/api/enquetes/'+id+'/encerrar','POST');this.toast('🏆 encerrada');setTimeout(()=>location.reload(),700);}catch(e){}},
   async excluir(id){if(!confirm('Excluir esta enquete? Apaga as opções e os votos. (você pode criar uma nova depois)'))return;
     try{await this.api('/api/enquetes/'+id,'DELETE');this.toast('🗑️ excluída');setTimeout(()=>location.reload(),700);}catch(e){}},
+  async resetar(id){if(!confirm('Rodar de novo? Zera os votos e volta pra rascunho, MANTENDO as opções e imagens. Aí é só disparar de novo.'))return;
+    try{await this.api('/api/enquetes/'+id+'/resetar','POST');this.toast('🔄 pronta pra disparar de novo');setTimeout(()=>location.reload(),700);}catch(e){}},
   async puxarGrupos(){try{const d=await this.api('/api/grupos-whatsapp','GET');
     this.gruposWa=(d.grupos||[]).map(g=>({id:String(g.id||g.phone||g.grupo_id||''),name:g.name||g.nome||g.subject||'(sem nome)'}));
     this.toast(this.gruposWa.length+' grupos carregados');}catch(e){}},

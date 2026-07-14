@@ -301,6 +301,18 @@ def resetar_votos(enquete_id: int) -> None:
     log.info("[RESET] votos zerados da enquete %s", enquete_id)
 
 
+def resetar_enquete(enquete_id: int) -> None:
+    """
+    'Rodar de novo': zera os votos e volta a enquete pra RASCUNHO, MANTENDO
+    opções e imagens. Permite disparar de novo sem recriar nem re-subir imagem.
+    """
+    resetar_votos(enquete_id)
+    with db.cursor() as cur:
+        cur.execute("UPDATE enquetes SET status='RASCUNHO', aberta_em=NULL, "
+                    "encerrada_em=NULL WHERE id=%s", (enquete_id,))
+    log.info("[RESET] enquete %s voltou pra RASCUNHO (pronta pra disparar de novo)", enquete_id)
+
+
 def resultado(enquete_id: int) -> list[dict]:
     with db.cursor() as cur:
         cur.execute("SELECT ordem, rotulo, descricao, votos FROM v_resultado WHERE enquete_id=%s ORDER BY ordem",

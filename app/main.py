@@ -188,6 +188,13 @@ def _rotas(app: Flask, limiter) -> None:
         ok = svc.excluir_enquete(enq_id)
         return (jsonify({"sucesso": True}), 200) if ok else (jsonify({"erro": "não encontrada"}), 404)
 
+    @app.route("/api/enquetes/<int:enq_id>/resetar", methods=["POST"])
+    @requer_painel_senha
+    def api_enquete_reset(enq_id: int):
+        """Rodar de novo — zera votos e volta pra rascunho, mantém opções/imagens."""
+        svc.resetar_enquete(enq_id)
+        return jsonify({"sucesso": True}), 200
+
     # ── Webhook inbound (agente-router) ───────────────────────────────
     @app.route("/webhook", methods=["POST"])
     @app.route("/webhook-router", methods=["POST"])
