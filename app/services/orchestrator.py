@@ -33,17 +33,15 @@ def disparar_enquete(enq_id: int, por: str = "") -> dict[str, Any]:
     if len(opcoes) < 2:
         return {"erro": "enquete precisa de ao menos 2 opções"}
 
-    # 1) imagens numeradas (uma por opção que tiver imagem)
+    # 1) UMA imagem horizontal com todas as opções lado a lado (em vez de N
+    #    mensagens separadas poluindo o grupo).
     imgs_enviadas = 0
     if enq["enviar_imagens"]:
-        for op in opcoes:
-            if op.get("imagem_b64"):
-                cap = f"{op['ordem']:02d} — {op['rotulo']}"
-                if op.get("descricao"):
-                    cap += f"\n{op['descricao']}"
-                r = whatsapp.enviar_imagem(grupo, op["imagem_b64"], caption=cap)
-                if r.get("sucesso"):
-                    imgs_enviadas += 1
+        comp = resultado_img.montar_opcoes_composite(opcoes)
+        if comp:
+            r = whatsapp.enviar_imagem(grupo, comp, caption=f"🗳️ {enq['titulo']}")
+            if r.get("sucesso"):
+                imgs_enviadas = 1
 
     # 2) enquete nativa
     rotulos = [f"{op['ordem']:02d} — {op['rotulo']}" for op in opcoes]

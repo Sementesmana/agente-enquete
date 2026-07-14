@@ -31,6 +31,8 @@ TEXTO_LEVE = (95, 95, 95)
 BARRA_BG = (232, 228, 220)
 
 _FONT_DIRS = [
+    # fonte EMBUTIDA no repo (garante glifos á/ê/★ na Railway) — prioridade
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "static", "fonts")),
     "/usr/share/fonts/truetype/dejavu",
     "/usr/share/fonts/dejavu",
     os.path.dirname(__file__),
@@ -186,3 +188,45 @@ def gerar_png_resultado(titulo: str, pergunta: str, itens: list[dict],
 
 def gerar_b64_resultado(*args, **kwargs) -> str:
     return base64.b64encode(gerar_png_resultado(*args, **kwargs)).decode()
+
+
+def montar_opcoes_composite(opcoes: list[dict], altura: int = 900) -> Optional[str]:
+    """
+    Monta UMA imagem horizontal com as opções lado a lado (em vez de N imagens
+    separadas no grupo). Cada opção recebe um selo com o número (01, 02, ...) no
+    topo; a imagem da opção fica embaixo, todas na mesma altura.
+
+    opcoes: [{ordem, rotulo, imagem_b64}, ...] — só entram as que têm imagem.
+    Retorna base64 PNG (sem data-uri) ou None se nenhuma opção tiver imagem.
+    """
+    itens = [op for op in opcoes if op.get("imagem_b64")]
+    if not itens:
+        return None
+
+    gap = 14
+    cols = []
+    for op in itens:
+        try:
+            im = Image.open(io.BytesIO(base64.b64decode(op["imagem_b64"]))).convert("RGB")
+        except Exception as e:
+            log.warning("[COMPOSITE] opção %s sem imagem válida: %s", op.get("ordem"), e)
+            continue
+        w, h = im.size
+        nw = max(1, int(w * altura / h))
+        cols.append((op, im.resize((nw, altura), Image.LANCZOS)))
+    if not cols:
+        return None
+
+    total_w = sum(c[1].width for c in cols) + gap * (len(cols) + 1)
+    total_h = altura + gap * 2
+    canvas = Image.new("RGB", (total_w, total_h), CINZA_BG)
+
+    # As imagens já trazem o número/rótulo embutidos — só concatena, sem selo por cima.
+    x = gap
+    for _op, im in cols:
+        canvas.paste(im, (x, gap))
+        x += im.width + gap
+
+    buf = io.BytesIO()
+    canvas.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode()
