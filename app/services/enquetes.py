@@ -94,6 +94,29 @@ def criar_grupo(grupo_id: str, nome: str) -> dict:
         return dict(cur.fetchone())
 
 
+def garantir_grupo(grupo_wa_id: str, nome: Optional[str] = None) -> Optional[int]:
+    """
+    Auto-cadastra o grupo na 1ª vez que um evento dele chega (via router).
+    Resolve o gap do cache do Z-API (/grupos não lista grupo novo). Idempotente:
+    se já existe, não sobrescreve o nome que o Xayer possa ter ajustado no painel.
+    """
+    grupo_wa_id = (grupo_wa_id or "").strip()
+    if not grupo_wa_id:
+        return None
+    nome = (nome or "").strip() or grupo_wa_id
+    with db.cursor() as cur:
+        cur.execute("SELECT id FROM grupos WHERE grupo_id = %s", (grupo_wa_id,))
+        r = cur.fetchone()
+        if r:
+            return r["id"]
+        cur.execute(
+            "INSERT INTO grupos (grupo_id, nome) VALUES (%s, %s) "
+            "ON CONFLICT (grupo_id) DO NOTHING RETURNING id", (grupo_wa_id, nome))
+        row = cur.fetchone()
+    log.info("[GRUPO] auto-cadastrado %s ('%s')", grupo_wa_id[-8:], nome[:30])
+    return row["id"] if row else None
+
+
 # ── Enquetes ─────────────────────────────────────────────────────────────────
 
 def criar_enquete(titulo: str, pergunta: str, grupo_id: int, opcoes: list[dict],

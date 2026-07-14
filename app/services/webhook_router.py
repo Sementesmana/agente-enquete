@@ -45,6 +45,16 @@ def _extrair_nome(texto_norm: str) -> str:
 
 def processar(payload: dict[str, Any]) -> dict[str, Any]:
     """Ponto de entrada — decide se é voto ou comando."""
+    # Auto-cadastra o grupo na 1ª vez que um evento dele chega (resolve o cache
+    # do Z-API que não lista grupo novo). O router só relaya evento de grupo de
+    # enquete, então isso não polui com grupos alheios.
+    grupo_wa_id = (payload.get("phone") or payload.get("grupo_id") or payload.get("chatId") or "").strip()
+    if grupo_wa_id.endswith(("-group", "@g.us")):
+        try:
+            svc.garantir_grupo(grupo_wa_id, payload.get("chatName") or payload.get("groupName"))
+        except Exception as e:
+            log.warning("[GRUPO] auto-cadastro falhou: %s", e)
+
     tipo = (payload.get("typeMessage") or payload.get("type") or "").strip()
     # Voto de enquete
     if "poll" in tipo.lower() or payload.get("pollVote") or payload.get("votes"):
