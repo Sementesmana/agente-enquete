@@ -285,6 +285,22 @@ def contar(enquete_id: int) -> dict:
     return {"votos": votos, "esperado": esp}
 
 
+def excluir_enquete(enquete_id: int) -> bool:
+    """Exclui a enquete (opções e votos caem por CASCADE). Pra recriar/gerar de novo."""
+    with db.cursor() as cur:
+        cur.execute("DELETE FROM enquetes WHERE id = %s", (enquete_id,))
+        return cur.rowcount > 0
+
+
+def resetar_votos(enquete_id: int) -> None:
+    """Zera os votos de uma enquete (usado no 'rodar de novo' de uma encerrada)."""
+    with db.cursor() as cur:
+        cur.execute("DELETE FROM votos WHERE enquete_id = %s", (enquete_id,))
+        cur.execute("UPDATE enquetes SET avisou_todos = FALSE, poll_message_id = NULL "
+                    "WHERE id = %s", (enquete_id,))
+    log.info("[RESET] votos zerados da enquete %s", enquete_id)
+
+
 def resultado(enquete_id: int) -> list[dict]:
     with db.cursor() as cur:
         cur.execute("SELECT ordem, rotulo, descricao, votos FROM v_resultado WHERE enquete_id=%s ORDER BY ordem",

@@ -182,6 +182,12 @@ def _rotas(app: Flask, limiter) -> None:
         res = orchestrator.encerrar_enquete(enq_id, por="painel")
         return jsonify(res), (200 if res.get("sucesso") else 400)
 
+    @app.route("/api/enquetes/<int:enq_id>", methods=["DELETE"])
+    @requer_painel_senha
+    def api_enquete_del(enq_id: int):
+        ok = svc.excluir_enquete(enq_id)
+        return (jsonify({"sucesso": True}), 200) if ok else (jsonify({"erro": "não encontrada"}), 404)
+
     # ── Webhook inbound (agente-router) ───────────────────────────────
     @app.route("/webhook", methods=["POST"])
     @app.route("/webhook-router", methods=["POST"])
