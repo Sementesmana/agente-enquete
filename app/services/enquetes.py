@@ -39,10 +39,18 @@ def _norm_txt(s: str) -> str:
 
 def operador_autorizado(tel: str) -> Optional[dict]:
     d = norm_tel(tel)
-    if not d:
+    if len(d) < 8:
         return None
+    ult8 = d[-8:]
     with db.cursor() as cur:
-        cur.execute("SELECT * FROM operadores WHERE whatsapp_numero = %s AND ativo = TRUE", (d,))
+        # Match tolerante por ÚLTIMOS 8 DÍGITOS (padrão Maná, igual agente-tms):
+        # resolve o 9º dígito do celular BR (o número cadastrado no painel e o
+        # que o WhatsApp/Z-API envia divergem no "9"). Últimos 8 são únicos o
+        # suficiente e estáveis com ou sem o 9.
+        cur.execute(
+            "SELECT * FROM operadores WHERE ativo = TRUE "
+            "AND right(regexp_replace(whatsapp_numero, '[^0-9]', '', 'g'), 8) = %s "
+            "ORDER BY id LIMIT 1", (ult8,))
         return cur.fetchone()
 
 
