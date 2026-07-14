@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ enq.titulo }} · Maná</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mana.css') }}">
+</head>
+<body>
+<header class="topo">
+  <div class="marca">SEMENTES MANÁ · ENQUETE</div>
+  <h1>{{ enq.titulo }} <span class="badge {{ enq.status }}" style="vertical-align:middle">{{ enq.status }}</span></h1>
+</header>
+<div class="wrap">
+  <a class="btn ghost sm" href="/painel?senha={{ senha }}">← voltar</a>
+
+  <div class="card" style="margin-top:16px">
+    <h2>{{ enq.pergunta }}</h2>
+    <p class="muted">Grupo: {{ enq.grupo_nome }} · Total de votos: <strong>{{ total }}</strong>{% if enq.esperado_total %} de {{ enq.esperado_total }}{% endif %}</p>
+
+    {% set maxv = (resultado | map(attribute='votos') | max) if resultado else 0 %}
+    {% for it in resultado | sort(attribute='votos', reverse=true) %}
+      {% set pct = (it.votos / total * 100) if total else 0 %}
+      {% set win = it.votos == maxv and it.votos > 0 %}
+      <div style="margin:14px 0">
+        <div class="row-flex" style="justify-content:space-between">
+          <div><strong>{{ '%02d'|format(it.ordem) }} — {{ it.rotulo }}</strong>
+               {% if win %}<span class="badge ENCERRADA">★ mais votada</span>{% endif %}
+               {% if it.descricao %}<br><span class="muted">{{ it.descricao }}</span>{% endif %}</div>
+          <div style="text-align:right"><strong style="font-size:20px;color:{{ '#B8860B' if win else '#1D6B3E' }}">{{ it.votos }}</strong>
+               <span class="muted">{{ '%.0f'|format(pct) }}%</span></div>
+        </div>
+        <div class="bar-mini" style="margin-top:6px;width:100%;--barra:#e8e4dc">
+          <div class="bar-mini" style="width:{{ (it.votos / maxv * 100) if maxv else 0 }}%;background:{{ '#B8860B' if win else '#2a8a52' }}"></div>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">Sem votos ainda.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2>Opções cadastradas</h2>
+    <div class="row-flex">
+      {% for op in enq.opcoes %}
+        <div class="pill">{{ '%02d'|format(op.ordem) }} — {{ op.rotulo }} {% if op.tem_imagem %}🖼️{% endif %}</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+</body>
+</html>
