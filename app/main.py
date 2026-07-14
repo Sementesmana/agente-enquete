@@ -196,6 +196,14 @@ def _rotas(app: Flask, limiter) -> None:
         svc.resetar_enquete(enq_id)
         return jsonify({"sucesso": True}), 200
 
+    @app.route("/api/enquetes/<int:enq_id>/capa", methods=["POST"])
+    @requer_painel_senha
+    def api_enquete_capa(enq_id: int):
+        """Troca a imagem de capa de uma enquete já criada (sem recriar)."""
+        b = request.get_json(silent=True) or {}
+        ok = svc.atualizar_capa(enq_id, b.get("imagem_capa_b64"))
+        return (jsonify({"sucesso": True}), 200) if ok else (jsonify({"erro": "não encontrada"}), 404)
+
     # ── Webhook inbound (agente-router) ───────────────────────────────
     @app.route("/webhook", methods=["POST"])
     @app.route("/webhook-router", methods=["POST"])

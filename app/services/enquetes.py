@@ -298,6 +298,14 @@ def contar(enquete_id: int) -> dict:
     return {"votos": votos, "esperado": esp}
 
 
+def atualizar_capa(enquete_id: int, imagem_capa_b64: Optional[str]) -> bool:
+    """Troca (ou remove, se None) a imagem de capa de uma enquete existente."""
+    with db.cursor() as cur:
+        cur.execute("UPDATE enquetes SET imagem_capa_b64 = %s WHERE id = %s",
+                    (imagem_capa_b64 or None, enquete_id))
+        return cur.rowcount > 0
+
+
 def excluir_enquete(enquete_id: int) -> bool:
     """Exclui a enquete (opções e votos caem por CASCADE). Pra recriar/gerar de novo."""
     with db.cursor() as cur:

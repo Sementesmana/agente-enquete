@@ -37,6 +37,7 @@
             {% elif e.status == 'ENCERRADA' %}
               <button class="btn sm" @click="resetar({{ e.id }})">rodar de novo</button>
             {% endif %}
+            <button class="btn ghost sm" @click="trocarCapa({{ e.id }})">capa</button>
             <button class="btn danger sm" @click="excluir({{ e.id }})">excluir</button>
           </td>
         </tr>
@@ -136,12 +137,13 @@
   </div>
 </div>
 
+<input type="file" accept="image/*" x-ref="capaInput" style="display:none" @change="capaSelecionada($event)">
 <div class="toast" :class="{show:msg}" x-text="msg"></div>
 
 <script>
 function painel(senha){
  return {
-  senha, msg:'', gruposWa:[], grupoWaSel:'',
+  senha, msg:'', gruposWa:[], grupoWaSel:'', capaAlvo:null,
   nova:{titulo:'',pergunta:'',grupo_id:'',voto_unico:true,enviar_imagens:true,imagem_capa_b64:null,
         opcoes:[{rotulo:'',descricao:'',imagem_b64:null},{rotulo:'',descricao:'',imagem_b64:null}]},
   novoOp:{nome:'',whatsapp:''},
@@ -179,6 +181,16 @@ function painel(senha){
     try{await this.api('/api/enquetes/'+id+'/encerrar','POST');this.toast('🏆 encerrada');setTimeout(()=>location.reload(),700);}catch(e){}},
   async excluir(id){if(!confirm('Excluir esta enquete? Apaga as opções e os votos. (você pode criar uma nova depois)'))return;
     try{await this.api('/api/enquetes/'+id,'DELETE');this.toast('🗑️ excluída');setTimeout(()=>location.reload(),700);}catch(e){}},
+  trocarCapa(id){this.capaAlvo=id;this.$refs.capaInput.value='';this.$refs.capaInput.click();},
+  capaSelecionada(ev){
+    const f=ev.target.files[0]; if(!f||!this.capaAlvo)return;
+    const rd=new FileReader();
+    rd.onload=async()=>{
+      try{await this.api('/api/enquetes/'+this.capaAlvo+'/capa','POST',{imagem_capa_b64:rd.result.split(',')[1]});
+        this.toast('🎨 capa atualizada');setTimeout(()=>location.reload(),700);}catch(e){}
+    };
+    rd.readAsDataURL(f);
+  },
   async resetar(id){if(!confirm('Rodar de novo? Zera os votos e volta pra rascunho, MANTENDO as opções e imagens. Aí é só disparar de novo.'))return;
     try{await this.api('/api/enquetes/'+id+'/resetar','POST');this.toast('🔄 pronta pra disparar de novo');setTimeout(()=>location.reload(),700);}catch(e){}},
   async puxarGrupos(){try{const d=await this.api('/api/grupos-whatsapp','GET');
