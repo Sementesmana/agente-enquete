@@ -152,7 +152,8 @@ def _rotas(app: Flask, limiter) -> None:
                 titulo=b.get("titulo", ""), pergunta=b.get("pergunta", ""),
                 grupo_id=int(b.get("grupo_id")), opcoes=b.get("opcoes", []),
                 voto_unico=bool(b.get("voto_unico", True)),
-                enviar_imagens=bool(b.get("enviar_imagens", True)))
+                enviar_imagens=bool(b.get("enviar_imagens", True)),
+                imagem_capa_b64=b.get("imagem_capa_b64"))
             return jsonify(enq), 201
         except (ValueError, TypeError) as e:
             return jsonify({"erro": str(e)}), 400

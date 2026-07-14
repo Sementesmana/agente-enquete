@@ -33,13 +33,13 @@ def disparar_enquete(enq_id: int, por: str = "") -> dict[str, Any]:
     if len(opcoes) < 2:
         return {"erro": "enquete precisa de ao menos 2 opções"}
 
-    # 1) UMA imagem horizontal com todas as opções lado a lado (em vez de N
-    #    mensagens separadas poluindo o grupo).
+    # 1) Imagem do disparo: se a enquete tem CAPA (arte pronta), manda ela;
+    #    senão, monta UMA horizontal com as opções lado a lado.
     imgs_enviadas = 0
     if enq["enviar_imagens"]:
-        comp = resultado_img.montar_opcoes_composite(opcoes)
-        if comp:
-            r = whatsapp.enviar_imagem(grupo, comp, caption=f"🗳️ {enq['titulo']}")
+        img = svc.capa_b64(enq_id) or resultado_img.montar_opcoes_composite(opcoes)
+        if img:
+            r = whatsapp.enviar_imagem(grupo, img, caption=f"🗳️ {enq['titulo']}")
             if r.get("sucesso"):
                 imgs_enviadas = 1
 

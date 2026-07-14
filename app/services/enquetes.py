@@ -128,8 +128,10 @@ def garantir_grupo(grupo_wa_id: str, nome: Optional[str] = None) -> Optional[int
 # ── Enquetes ─────────────────────────────────────────────────────────────────
 
 def criar_enquete(titulo: str, pergunta: str, grupo_id: int, opcoes: list[dict],
-                  voto_unico: bool = True, enviar_imagens: bool = True) -> dict:
-    """opcoes: [{rotulo, descricao?, imagem_b64?}, ...] na ordem desejada."""
+                  voto_unico: bool = True, enviar_imagens: bool = True,
+                  imagem_capa_b64: Optional[str] = None) -> dict:
+    """opcoes: [{rotulo, descricao?, imagem_b64?}, ...] na ordem desejada.
+    imagem_capa_b64: arte pronta enviada no disparo (no lugar da composição)."""
     titulo = (titulo or "").strip()
     pergunta = (pergunta or "").strip()
     if not titulo or not pergunta:
@@ -138,9 +140,10 @@ def criar_enquete(titulo: str, pergunta: str, grupo_id: int, opcoes: list[dict],
         raise ValueError("enquete precisa de 2 a 12 opções")
     with db.cursor() as cur:
         cur.execute(
-            "INSERT INTO enquetes (titulo, pergunta, grupo_id, voto_unico, enviar_imagens) "
-            "VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (titulo, pergunta, grupo_id, bool(voto_unico), bool(enviar_imagens)))
+            "INSERT INTO enquetes (titulo, pergunta, grupo_id, voto_unico, enviar_imagens, imagem_capa_b64) "
+            "VALUES (%s, %s, %s, %s, %s, %s) RETURNING *",
+            (titulo, pergunta, grupo_id, bool(voto_unico), bool(enviar_imagens),
+             (imagem_capa_b64 or None)))
         enq = dict(cur.fetchone())
         for i, op in enumerate(opcoes, start=1):
             cur.execute(
@@ -161,11 +164,21 @@ def obter_enquete(enq_id: int) -> Optional[dict]:
         if not enq:
             return None
         enq = dict(enq)
+        # não devolve o base64 pesado da capa — só um flag
+        enq["tem_capa"] = bool(enq.pop("imagem_capa_b64", None))
         cur.execute("SELECT id, ordem, rotulo, descricao, "
                     "(imagem_b64 IS NOT NULL) AS tem_imagem FROM opcoes "
                     "WHERE enquete_id = %s ORDER BY ordem", (enq_id,))
         enq["opcoes"] = [dict(r) for r in cur.fetchall()]
         return enq
+
+
+def capa_b64(enq_id: int) -> Optional[str]:
+    """Base64 da imagem de capa (arte pronta) da enquete, ou None."""
+    with db.cursor() as cur:
+        cur.execute("SELECT imagem_capa_b64 FROM enquetes WHERE id = %s", (enq_id,))
+        r = cur.fetchone()
+        return (r["imagem_capa_b64"] if r else None) or None
 
 
 def listar_enquetes() -> list[dict]:

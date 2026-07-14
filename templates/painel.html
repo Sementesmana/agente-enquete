@@ -61,6 +61,16 @@
         {% for g in grupos %}<option value="{{ g.id }}">{{ g.nome }}</option>{% endfor %}
       </select>
 
+      <label style="margin-top:16px">Imagem de capa (opcional — a arte enviada no disparo)</label>
+      <input type="file" accept="image/*" @change="carregarCapa($event)">
+      <template x-if="nova.imagem_capa_b64">
+        <div class="row-flex" style="margin-top:8px">
+          <img class="thumb" :src="'data:image/png;base64,'+nova.imagem_capa_b64" style="width:auto;max-width:240px;height:auto">
+          <button class="btn danger sm" @click="nova.imagem_capa_b64=null">remover capa</button>
+        </div>
+      </template>
+      <p class="muted">Se subir a capa, é ELA que vai no grupo no disparo. Sem capa, o bot monta uma imagem com as opções abaixo.</p>
+
       <label style="margin-top:16px">Opções</label>
       <template x-for="(op,i) in nova.opcoes" :key="i">
         <div class="opcao-row">
@@ -132,7 +142,7 @@
 function painel(senha){
  return {
   senha, msg:'', gruposWa:[], grupoWaSel:'',
-  nova:{titulo:'',pergunta:'',grupo_id:'',voto_unico:true,enviar_imagens:true,
+  nova:{titulo:'',pergunta:'',grupo_id:'',voto_unico:true,enviar_imagens:true,imagem_capa_b64:null,
         opcoes:[{rotulo:'',descricao:'',imagem_b64:null},{rotulo:'',descricao:'',imagem_b64:null}]},
   novoOp:{nome:'',whatsapp:''},
   toast(m){this.msg=m;setTimeout(()=>this.msg='',3200)},
@@ -148,6 +158,12 @@ function painel(senha){
     const f=ev.target.files[0]; if(!f)return;
     const rd=new FileReader();
     rd.onload=()=>{op.imagem_b64=rd.result.split(',')[1];};
+    rd.readAsDataURL(f);
+  },
+  carregarCapa(ev){
+    const f=ev.target.files[0]; if(!f)return;
+    const rd=new FileReader();
+    rd.onload=()=>{this.nova.imagem_capa_b64=rd.result.split(',')[1];};
     rd.readAsDataURL(f);
   },
   async criar(){
